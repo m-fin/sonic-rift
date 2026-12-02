@@ -23,9 +23,22 @@ def place(L,items,wrap=True):
         i=int(t*SR); j=min(L,i+len(x)); m[i:j]+=x[:j-i]*g
         if wrap and i+len(x)>L: m[:i+len(x)-L]+=x[L-i:]*g
     return m
-def echo(x,d,fb,n=5):
+def echo(x,d,fb,n=5,wrap=False):
     y=x.copy(); k=int(d*SR)
-    for r in range(1,n): y[k*r:]+=x[:-k*r]*fb**r
+    for r in range(1,n):
+        if wrap: y+=np.roll(x,k*r)*fb**r
+        else: y[k*r:]+=x[:-k*r]*fb**r
+    return y
+def whole_cycles(freq, n):
+    # Nearest frequency to ``freq`` that finishes an integer number of cycles in n samples.
+    c=max(1, int(round(float(freq)*n/SR))); return c*SR/n
+def loop_xfade(x, sec):
+    # Length-preserving crossfade. The join becomes an ordinary step from inside the file.
+    n=int(sec*SR); y=np.asarray(x, np.float64).copy()
+    if n<2 or len(y)<4*n: return y
+    rolled=np.roll(y, n); w=np.sin(np.linspace(0, np.pi/2, n))**2; w[0]=0.; w[-1]=1.
+    y[:n]=rolled[:n]*(1.-w)+y[:n]*w
+    y[-n:]=rolled[-n:]*w+y[-n:]*(1.-w)
     return y
 # (1) theme
 import os; os.chdir(os.path.dirname(os.path.abspath(__file__)))  # outputs next to this script (after the shared helpers ambient/make.py reuses)
@@ -42,7 +55,11 @@ items.append((pad([mtof(x) for x in[50,57,62,66,69]],5),2*bar,.7))
 full=place(L,items,False); out('theme_full',echo(full,beat*.75,.25))
 # (2) cabin loop: 45 bars, D Bm G A
 bars=45; L=int(bars*bar*SR); prog=[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]]
-t=tt(L); hum=(np.sin(2*np.pi*55*t)+.5*np.sin(2*np.pi*110.3*t)+.2*np.sin(2*np.pi*165*t))*(1+.15*np.sin(2*np.pi*t/bar/4))
+t=tt(L)
+# 110.3 Hz and the 4-bar swell are not whole cycles of a 45-bar bed, so the loop clicked.
+f0,f1,f2=whole_cycles(55,L),whole_cycles(110.3,L),whole_cycles(165,L)
+am_cycles=max(1, int(round((L/SR)/(bar*4))))
+hum=(np.sin(2*np.pi*f0*t)+.5*np.sin(2*np.pi*f1*t)+.2*np.sin(2*np.pi*f2*t))*(1+.15*np.sin(2*np.pi*am_cycles*t/(L/SR)))
 pads=[];beatl=[];boxl=[]
 for b in range(bars):
     c=prog[(b//2)%4]; pads.append((pad([mtof(x) for x in c],2*bar+1.5),b*bar,1) if b%2==0 else (np.zeros(1),0,0))
@@ -51,9 +68,9 @@ for b in range(bars):
         if q%2==1: n=rng.standard_normal(int(.05*SR)); beatl.append((lp(n,.2)*np.exp(-tt(len(n))*60),b*bar+q*beat+beat/2,.08))
     if b%8==4:
         for i,n in enumerate(THEME): boxl.append((mbox(mtof(n+12)),b*bar+i*beat/2,.35))
-P=place(L,pads); B=place(L,beatl); X=echo(place(L,boxl),beat*.75,.35)
+P=place(L,pads); B=place(L,beatl); X=echo(place(L,boxl),beat*.75,.35,wrap=True)
 H=hum*.12
-cabin=P*.5+B+X*.6+H; out('cabin_loop',cabin)
+cabin=loop_xfade(P*.5+B+X*.6+H, 0.10); out('cabin_loop',cabin)  # downbeat is hotter than the bar end
 zp=echo(P,beat*1.5,.45,6); zx=echo(place(L,boxl),beat*1.5,.5,6)
 zero=zp*.6+zx*.5+H*.5+lp(rng.standard_normal(L),.01)*.4
 out('zero_g_layer',zero)
