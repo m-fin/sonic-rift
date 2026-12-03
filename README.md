@@ -1,8 +1,8 @@
 # sonicrift
 
-sonicrift is Matthew "Frog" Finley's electronic music project: https://soundcloud.com/sonicrift
+Matthew Finley's music, made with code: https://soundcloud.com/sonicrift
 
-This repo holds music made with code: the scripts that build the sounds, sketches and tracks, plus small previews.
+sonicrift is the project in this repo: the scripts that build the sounds, sketches and tracks, plus small previews.
 
 ## Folders
 
@@ -29,6 +29,12 @@ Rendering only proves a script got to the end. `tools/check_audio.py` reads ever
 
 The sketch scripts keep their WAV next to the MP3 so the mix can be checked. Rendered audio stays untracked.
 
+### Loops
+
+`python3 tools/check_loops.py` checks the WAVs that are meant to loop: the title loop, the Neon Snake loops (`level1_loop`, `level2_loop`, `montage_loop`), the DRIFTHOME cabin loop, and the Space Drift and Machine Sleep loops from `ambient/make.py`. One-shots and sketches are not loops, and `bionic/` is left out, same as CI. The list is explicit and comes from those generators.
+
+It prints a table (`file`, `seam jump`, `RMS tail/head dB diff`, `PASS/FAIL`). The seam jump is the step from the last sample back to the first, divided by the typical sample-to-sample change. A periodic sine is at most about 1.41; the check fails above 6, which is a click. The level column is the RMS difference between the last 50 ms and the first 50 ms, and the check fails above 6 dB. It also fails if a loop WAV is missing or unreadable.
+
 ### Sketches
 
 `python3 sketches/build.py` rebuilds `sketches/index.html` and each sketch page from `sketches/template.html`, and writes the MP3 previews next to them. Those HTML files are committed. The noise in the mix comes from a fixed seed, and the pages embed the song data in a fixed order, so running the script again writes the same files. `python3 tools/check_sketches.py` rebuilds only the HTML in a temporary directory (it does not modify the repo) and exits non-zero if the committed pages differ — the failure prints a diff — or if a relative link in `sketches/index.html` points outside the repo or at a file that is not there.
@@ -50,6 +56,7 @@ python3 game/neon-snake/make2.py
 python3 game/premiere/make.py
 python3 ambient/make.py
 python3 tools/check_audio.py
+python3 tools/check_loops.py
 python3 tools/check_sketches.py
 python3 -m unittest discover -s tools -t . -p 'test_*.py'
 ```
@@ -64,4 +71,4 @@ The Bionic Body track uses Kokoro, an AI text-to-speech voice, to read the syste
 
 ## Listen in the browser
 
-Once GitHub Pages is turned on: https://m-fin.github.io/sonic-rift/sketches/
+The sketches are on GitHub Pages: https://m-fin.github.io/sonic-rift/sketches/

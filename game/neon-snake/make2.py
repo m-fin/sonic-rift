@@ -25,7 +25,10 @@ def build(name,bars,prog,mels,lead_d,arp,bassmode,drums,lg=.15):
                 if k%4==0: put(kick,s0+k,.3)
                 if k%8==4: put(noise[:int(.1*SR)]*env(int(.1*SR),30),s0+k,.22)
                 put(noise[:int(.02*SR)]*env(int(.02*SR),160),s0+k,.06)
-    ogg(name,mix); return L/SR
+    # Level 2's last bar is silent for longer than 50 ms, so a short blend still
+    # opens the repeat out of silence. 150 ms reaches the notes before that gap.
+    sec=0.15 if name=='level2_loop' else 0.05
+    ogg(name,loop_xfade(mix, sec)); return L/SR
 d=build('level2_loop',48,[57,62,64,53,57,62,52,52],
   [[69,None,None,None,72,None,71,None,None,None,69,None,64,None,None,None],
    [76,None,None,74,None,None,72,None,71,None,None,None,None,None,None,None],

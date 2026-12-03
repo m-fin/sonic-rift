@@ -13,6 +13,7 @@ jobs:
     # tools/check_sketches.py rebuilds the gallery HTML in a temp directory and fails if the committed
     # sketches/*.html differ, or if sketches/index.html has a broken relative link.
     # tools/check_audio.py then fails the job if a WAV is silent, clipped, non-finite, or the wrong length.
+    # tools/check_loops.py fails the job if a loop WAV clicks or jumps in level where it wraps.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,3 +42,5 @@ jobs:
           ls -l sketches/*.mp3 sketches/*.wav ambient/*.ogg game/*.ogg game/premiere/*.ogg game/neon-snake/*.ogg sounds/*.wav
       - name: Check rendered audio
         run: python tools/check_audio.py
+      - name: Check seamless loops
+        run: python tools/check_loops.py

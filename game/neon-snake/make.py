@@ -9,6 +9,14 @@ rng=np.random.default_rng(3); noise=rng.choice([-1.,1.],SR)
 def ogg(name,x):
     x=x/np.max(np.abs(x))*0.9; sf.write(name+'.wav',x,SR)
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',name+'.wav','-c:a','libvorbis','-q:a','6',name+'.ogg'],check=True)
+def loop_xfade(x, sec):
+    # Length-preserving crossfade. The join becomes an ordinary step from inside the file.
+    n=int(sec*SR); y=np.asarray(x, np.float64).copy()
+    if n<2 or len(y)<4*n: return y
+    rolled=np.roll(y, n); w=np.sin(np.linspace(0, np.pi/2, n))**2; w[0]=0.; w[-1]=1.
+    y[:n]=rolled[:n]*(1.-w)+y[:n]*w
+    y[-n:]=rolled[-n:]*w+y[-n:]*(1.-w)
+    return y
 # ---- level 1 loop: 48 bars (Am Am F G | Am Am C E) x6 with A/B/C sections
 prog=[57,57,53,55,57,57,48,52]
 mels={0:[69,None,72,69,74,None,72,None,69,72,76,None,74,72,69,None],
@@ -34,7 +42,7 @@ for b in range(bars):
         if k%4==0: x=noise[:int(.1*SR)]; x=np.repeat(x[::10],10)[:len(x)]*env(len(x),28); put(x,s0+k,.3)
         if k%8==4: put(noise[:int(.1*SR)]*env(int(.1*SR),30),s0+k,.2)
         if k%2==1: put(noise[:int(.025*SR)]*env(int(.025*SR),140),s0+k,.06)
-ogg('level1_loop',mix)
+ogg('level1_loop',loop_xfade(mix, 0.05))
 # ---- SFX
 def seq(notes,dur,d=.5,dec=6,gap=0):
     out=[]
