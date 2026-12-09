@@ -7,13 +7,11 @@ permissions:
   contents: read
 jobs:
   render:
-    # Runs every generator from outside the repo (cwd = /) to prove the scripts don't depend on where they're
-    # started from, then checks the committed HTML/JSON they produce didn't change (the renders are deterministic).
-    # bionic/ is skipped: it needs the Kokoro voice model.
-    # tools/check_sketches.py rebuilds the gallery HTML in a temp directory and fails if the committed
-    # sketches/*.html differ, or if sketches/index.html has a broken relative link.
-    # tools/check_audio.py then fails the job if a WAV is silent, clipped, non-finite, or the wrong length.
-    # tools/check_loops.py fails the job if a loop WAV clicks or jumps in level where it wraps.
+    # tools/build_all.py runs the generators, then the audio, loop, and sketch checks, then the
+    # unittest suite. Each step uses the repo root as its working directory. bionic/ is not a step:
+    # it needs the Kokoro voice model.
+    # The git diff below fails the job if a generator changed the committed HTML or JSON (the renders
+    # are deterministic). The file listing fails the job if an expected WAV, OGG, or MP3 was not written.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,24 +21,10 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1
       - run: pip install -r requirements.txt
-      - name: Checker unit tests
-        run: python -m unittest discover -s tools -t . -p 'test_*.py'
-      - name: Check sketches gallery
-        run: python tools/check_sketches.py
-      - name: Render everything from /
-        working-directory: /
-        run: |
-          set -e
-          for s in sounds/make_sounds.py sketches/build.py sketches/servo_pulse_v2.py game/title_loop.py \
-                   game/neon-snake/make.py game/neon-snake/make2.py game/premiere/make.py ambient/make.py; do
-            echo "::group::$s"; python "$GITHUB_WORKSPACE/$s"; echo "::endgroup::"
-          done
+      - name: Render generators and run checks
+        run: python3 tools/build_all.py
       - name: Committed outputs unchanged
         run: git diff --exit-code -- '*.html' '*.json'
       - name: Expected audio files exist
         run: |
           ls -l sketches/*.mp3 sketches/*.wav ambient/*.ogg game/*.ogg game/premiere/*.ogg game/neon-snake/*.ogg sounds/*.wav
-      - name: Check rendered audio
-        run: python tools/check_audio.py
-      - name: Check seamless loops
-        run: python tools/check_loops.py

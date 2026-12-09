@@ -44,22 +44,13 @@ python3 sketches/build.py
 python3 tools/check_sketches.py
 ```
 
-Locally, with the dependencies from above (`sounds/make_sounds.py` before `sketches/servo_pulse_v2.py`):
+Locally, with the dependencies from above:
 
 ```bash
-python3 sounds/make_sounds.py
-python3 sketches/build.py
-python3 sketches/servo_pulse_v2.py
-python3 game/title_loop.py
-python3 game/neon-snake/make.py
-python3 game/neon-snake/make2.py
-python3 game/premiere/make.py
-python3 ambient/make.py
-python3 tools/check_audio.py
-python3 tools/check_loops.py
-python3 tools/check_sketches.py
-python3 -m unittest discover -s tools -t . -p 'test_*.py'
+python3 tools/build_all.py
 ```
+
+That runs the generators, then the checks, then the unit tests, and stops at the first failure. `sounds/make_sounds.py` still runs before `sketches/servo_pulse_v2.py`, which reuses its WAVs. `--list` prints the steps. `--only NAME[,NAME]` runs some of them and includes `make_sounds` when a chosen step needs it (`--no-deps` leaves it out; `--skip NAME` drops a step). `--checks-only` runs the checks and the unit tests against WAVs already on disk. `--keep-going` runs every step and reports every failure.
 
 ## How the sounds are made
 
