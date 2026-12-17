@@ -82,7 +82,9 @@ def gallery_html(songs=None):
     files[slug+'.html']=template.replace('__TITLE__',s['title']).replace('__DATA__',data)
     listed.append((slug,s['title']))
   files['index.html']=(
-    "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Sonic Rift: code sketches</title></head><body style='background:#000;color:#f7931a;font-family:monospace'><h1>Sonic Rift: code sketches</h1>"
+    "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Sonic Rift: code sketches</title>"
+    "<style>body{padding:.75rem}a:focus{outline:3px solid #fff;outline-offset:3px}a:focus:not(:focus-visible){outline:none}</style>"
+    "</head><body style='background:#000;color:#f7931a;font-family:monospace'><h1>Sonic Rift: code sketches</h1>"
     +"".join(f"<p><a style='color:#f7931a' href='{slug}.html'>{title}</a></p>" for slug,title in listed)
     +"</body></html>")
   return files

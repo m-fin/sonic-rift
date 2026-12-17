@@ -171,5 +171,60 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(check_sketches(repo_root()), [])
 
 
+class PlayerPageTests(unittest.TestCase):
+    def test_every_sketch_page_has_the_player_and_its_title(self):
+        files = load_build().gallery_html()
+        songs = load_build().SONGS
+        self.assertEqual(set(files), {slug + ".html" for slug in songs} | {"index.html"})
+        for slug, song in songs.items():
+            html = files[slug + ".html"]
+            title = song["title"]
+            with self.subTest(slug=slug):
+                self.assertIn('<html lang="en">', html)
+                self.assertIn(
+                    f'<meta name="description" content="Play {title}, a code-generated Sonic Rift sketch by Matthew Finley.">',
+                    html,
+                )
+                self.assertIn(f"<title>Sonic Rift: {title}</title>", html)
+                self.assertIn(f"<h1>SONIC RIFT // {title}</h1>", html)
+                self.assertNotIn("__TITLE__", html)
+                self.assertNotIn("__DATA__", html)
+                self.assertIn('id="play" type="button" aria-pressed="false">PLAY</button>', html)
+                self.assertIn('id="loop" type="button" aria-pressed="false">LOOP OFF</button>', html)
+                self.assertIn('role="progressbar"', html)
+                self.assertIn("aria-label=\"Sketch position\"", html)
+                self.assertIn("title: 'SONIC RIFT // ' + S.title", html)
+                self.assertIn("artist: 'Matthew Finley'", html)
+                self.assertIn("'a, button, input, textarea, select'", html)
+                self.assertIn("event.key!==' '", html)
+                self.assertIn("event.key!=='Enter'", html)
+                self.assertIn(":focus-visible", html)
+                self.assertIn("' · loops'", html)
+                self.assertIn("Tone.Transport.loop=loopOn", html)
+                self.assertIn(f'"title": "{title}"', html)
+                self.assertIn(f'"bpm": {song["bpm"]}', html)
+                self.assertIn(f'"bars": {song["bars"]}', html)
+                self.assertIn('href="./"', html)
+                for other in songs.values():
+                    if other["title"] != title:
+                        self.assertNotIn(other["title"], html)
+        page = files["01-circuit-wake.html"]
+        play = page.index("function playSketch")
+        self.assertIn("Tone.Transport.start()", page[play:play + 180])
+        boot = page[page.rindex("bindSession();"):]
+        self.assertNotIn("Tone.start()", boot)
+        self.assertNotIn("Transport.start()", boot)
+
+    def test_index_keeps_language_and_shows_a_focus_style(self):
+        html = load_build().gallery_html()["index.html"]
+        self.assertIn("<html lang='en'>", html)
+        self.assertIn("a:focus{outline:3px solid #fff;outline-offset:3px}", html)
+        self.assertIn(":focus-visible", html)
+        self.assertNotIn("__TITLE__", html)
+        for slug, song in load_build().SONGS.items():
+            self.assertIn(f"href='{slug}.html'", html)
+            self.assertIn(song["title"], html)
+
+
 if __name__ == "__main__":
     unittest.main()

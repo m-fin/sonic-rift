@@ -63,3 +63,5 @@ The Bionic Body track uses Kokoro, an AI text-to-speech voice, to read the syste
 ## Listen in the browser
 
 The sketches are on GitHub Pages: https://m-fin.github.io/sonic-rift/sketches/
+
+Each sketch page has a player. Play starts the audio after a click or a key press, and Pause holds the place so the next Play continues. At the end the sketch stops, and the next Play starts from the top. Space or Enter toggles play when focus is on the page itself, and leaves links and form controls alone. The bar and the time show where you are in the piece. Loop repeats that piece from the top; while Loop is on, the time readout ends with "loops". Where the browser supports the Media Session API, the system controls use the title `SONIC RIFT // <sketch>` and the artist Matthew Finley, and play and pause work from there.
